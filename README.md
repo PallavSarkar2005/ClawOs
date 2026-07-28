@@ -1,290 +1,266 @@
-# 🐾 ClawOS
+<h1 align="center">OpenClaw</h1>
 
-[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
-[![Node.js Version](https://img.shields.io/badge/Node.js-v18%2B-green.svg)](https://nodejs.org/)
-[![React Version](https://img.shields.io/badge/React-v19-61dafb.svg?logo=react)](https://react.dev/)
-[![Database](https://img.shields.io/badge/Database-PostgreSQL%2017-blue.svg?logo=postgresql)](https://www.postgresql.org/)
-[![ORM](https://img.shields.io/badge/ORM-Prisma%20v6-2d3748.svg?logo=prisma)](https://www.prisma.io/)
-[![Styling](https://img.shields.io/badge/Styling-Tailwind%20CSS%20v4-38bdf8.svg?logo=tailwind-css)](https://tailwindcss.com/)
+<p align="center"><strong>AI operating system for multi-agent software engineering</strong></p>
 
-ClawOS is a production-grade, open-source AI Agent operating system designed to run, coordinate, and orchestrate intelligent autonomous agents. It bridges the gap between raw LLM capabilities and practical software execution by offering a modular multi-agent system, persistent long-term memory retrieval, document parsing (RAG), custom system skill orchestration, and local/cloud inference providers.
+<p align="center">
+  Express agent runtime · Prisma + pgvector · React workspace · Docker Compose
+</p>
 
-Built on a powerful decoupled architecture, ClawOS features an Express-based Node.js backend acting as the agent runtime, paired with a modern React 19 single-page application stylized with Tailwind CSS. It supports multiple state-of-the-art AI backends out-of-the-box (including OpenRouter, Groq, and Ollama) enabling developers to deploy agents locally or scale them globally using public cloud models.
+<p align="center">
+  <a href="https://github.com/PallavSarkar2005/ClawOs/releases"><img src="https://img.shields.io/badge/release-v1.1.1-blue.svg" alt="Release" /></a>
+  <a href="docker-compose.prod.yml"><img src="https://img.shields.io/badge/Docker-Compose-2496ED.svg?logo=docker&logoColor=white" alt="Docker" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20-339933.svg?logo=nodedotjs&logoColor=white" alt="Node.js" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black" alt="React" /></a>
+  <a href="https://www.prisma.io/"><img src="https://img.shields.io/badge/Prisma-6-2D3748.svg?logo=prisma&logoColor=white" alt="Prisma" /></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1.svg?logo=postgresql&logoColor=white" alt="PostgreSQL" /></a>
+  <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-7%20(Compose)-DC382D.svg?logo=redis&logoColor=white" alt="Redis" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" /></a>
+  <a href="https://github.com/PallavSarkar2005/ClawOs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/PallavSarkar2005/ClawOs/ci.yml?branch=main&label=CI" alt="CI" /></a>
+  <a href="backend/package.json"><img src="https://img.shields.io/badge/tests-unit%20%7C%20integration%20%7C%20e2e-brightgreen.svg" alt="Tests" /></a>
+</p>
 
----
-
-## 🚀 Features
-
-### 🧠 Agentic Core & Orchestration
-*   **Decoupled Coordinator Agent**: A centralized coordinator that dynamic-compiles system instructions, memory injection, documents context, and tool executions.
-*   **Intelligent Tool Router**: An in-flight query analyzer that dynamically determines when to invoke specialized database tools (e.g., memory lookup, document retrieval).
-*   **Automatic Skill Router**: Dynamic routing matching active system skills (prompts) against incoming user messages using semantic and heuristic checks.
-*   **DuckDuckGo Web Search Integration**: Real-time web searching feeding live abstract content back to the LLM to counter model hallucinations.
-
-### 📚 Memory & Document RAG (Retrieval-Augmented Generation)
-*   **Auto Memory Engine**: An automatic background worker parsing user inputs to extract and persist key facts (e.g., user preferences, project parameters) to the database.
-*   **Heuristic Contextual Search**: Word-splitting search algorithm parsing user histories to pull the top 10 most relevant memories per message context.
-*   **Multi-Format Document Parser**: Local document processing for `.pdf` (using `pdf-parse`), `.docx` (using `mammoth`), and `.txt` files.
-*   **Stateless Local Ingestion**: Documents are temporarily stored, parsed, indexed into the database, and immediately purged from disk storage to ensure privacy.
-
-### ⚙️ Automation & UI Control
-*   **Workflows (CRUD)**: Create, organize, and delete structured automated multi-step instructions (*Execution Engine In-Progress*).
-*   **Skills Store (CRUD)**: Create system-level persona instructions, prompt injection rules, and active templates.
-*   **Dynamic Provider Configuration**: Hot-swap active AI providers (OpenRouter, Groq, Ollama) on the fly via the unified settings controls.
-*   **Modern Glassmorphism UI**: Beautiful, interactive chat page with reactive markdown styling, code syntax highlights, auto-scrolling, and responsive layouts.
+**OpenClaw** (repo folder: `ClawOs`) is a full-stack agent platform: a Node/Express backend under `backend/src/` runs chat through `runtime/` (planner + coordinator), tools, workflows, knowledge/memory, autonomy, and observability; a React 19 + Vite SPA under `frontend/` provides dashboard, chat, projects (Monaco + xterm), workflows, memory, autonomy, and settings. Persistence is PostgreSQL 17 with **pgvector** via Prisma. Production traffic enters through the Nginx frontend container, which proxies `/api` and `/ws` to the backend.
 
 ---
 
-## 🏗 Architecture
+## Features
 
-ClawOS utilizes a decoupled system layout that separates the user interface layer, the HTTP API gateway, and the agentic execution engine.
+Grounded in routes mounted in `backend/src/app.js` and pages under `frontend/src/pages/`.
+
+| Feature | What exists in this repo |
+|---------|--------------------------|
+| **Multi-agent runtime** | `backend/src/runtime/` — planner + coordinator; agents: research, architect, coder, tester, reviewer. Chat streams via `/api/chat` + `/api/runtime`. |
+| **AI chat & skills** | `ChatPage.jsx`, `SkillsPage.jsx` — conversations, skill personas (`/api/skills`), cancel/retry. |
+| **Workflow engine** | `backend/src/workflows/` + `WorkflowsPage.jsx` — DAG definitions, node handlers, execute/pause/approve, schedules & webhooks (`/api/workflows`). |
+| **Context engine** | `backend/src/context/` — multi-source context build (`/api/context`). |
+| **Knowledge (RAG)** | `backend/src/knowledge/` — hybrid/semantic search on pgvector (`/api/knowledge`); UI tabs on `MemoryPage.jsx`. |
+| **Memory & documents** | `backend/src/memory/` — memories + PDF/DOCX/TXT ingestion (`/api/memory`, `/api/documents`). |
+| **Tool platform** | `backend/src/tools/` — registry, categories (filesystem, git, terminal, …), plugins under `backend/plugins/`, MCP connect (`/api/tools`). |
+| **Projects workspace** | Disk workspaces + Monaco (`MonacoWorkspace.jsx`), file APIs (`/api/projects`). |
+| **Terminal** | `terminal.service.js` + xterm — PTY over WebSocket from the projects UI. |
+| **Git** | `git.service.js` + git tools — status/diff/stage/commit/push/pull from UI and agents. |
+| **Workspace intelligence** | `backend/src/intelligence/` — repo index under `/api/projects/:projectId/intelligence` (panel on Projects). |
+| **Autonomy** | `backend/src/autonomy/` + `AutonomyPage.jsx` — goals, plans, specialist agents, approvals (`/api/autonomy`). |
+| **Observability** | `backend/src/observability/` + `ObservabilityPage.jsx` — traces/spans/prompt & tool traces (`/api/observability`). |
+| **Auth** | JWT access + refresh cookies (`/api/auth`) — register, login, reset, verify email. |
+| **Docker** | `docker-compose.yml` (Postgres + Redis for local data); `docker-compose.prod.yml` (frontend Nginx + backend + Postgres + Redis). |
+
+**Honest note:** Redis is started by Compose and `REDIS_URL` appears in env templates/tests; there is no Redis client wired into `backend/src` application code yet. Browser-related tools exist under `tools/categories/browser.tools.js` without Playwright/Puppeteer — treat automation depth as limited.
+
+---
+
+## Architecture
 
 ```mermaid
-graph TD
-    subgraph Client [Client UI Layer]
-        ReactApp["React SPA (Vite + Tailwind)"]
-        AuthCtx["Auth Context (JWT State)"]
-    end
-
-    subgraph API [API Gateway / Express Server]
-        Express["Express Router"]
-        AuthMW["Auth Middleware"]
-        DocMW["Multer Upload Middleware"]
-    end
-
-    subgraph AgentEngine [Agentic Core]
-        Coord["Coordinator Agent"]
-        Router["Skill Router Agent"]
-        ToolRouter["Tool Router Agent"]
-        MemSearch["Memory Search Agent"]
-        WebSearch["DuckDuckGo Search Agent"]
-    end
-
-    subgraph DB [Database & Ingestion]
-        Prisma["Prisma Client"]
-        Postgres[(PostgreSQL 17)]
-        DocParser["PDF / DOCX Parsers"]
-    end
-
-    subgraph LLM [AI Providers]
-        OpenRouter["OpenRouter (Llama 3.3 70B)"]
-        Groq["Groq (Llama 3.3 70B / Mixtral)"]
-        Ollama["Ollama (Llama 3 Local)"]
-    end
-
-    ReactApp -->|HTTPS Requests| Express
-    Express --> AuthMW
-    Express --> DocMW
-    DocMW --> DocParser --> Prisma
-    Express -->|Coordinating Request| Coord
-    Coord --> Router
-    Coord --> ToolRouter
-    Coord --> MemSearch
-    Coord --> WebSearch
-    
-    ToolRouter -->|Database Queries| Prisma
-    MemSearch -->|Fetch User Memories| Prisma
-    WebSearch -->|HTTP Get API| DDG["DuckDuckGo API"]
-    
-    Prisma --> Postgres
-    
-    Coord -->|Inference Call| OpenRouter
-    Coord -->|Inference Call| Groq
-    Coord -->|Inference Call| Ollama
+flowchart TB
+  Browser --> SPA["React 19 + Vite<br/>frontend/src"]
+  SPA --> Nginx["Nginx<br/>SPA + /api + /ws proxy"]
+  Nginx --> API["Express 5<br/>backend/src/app.js"]
+  API --> Runtime["runtime/"]
+  API --> Workflows["workflows/"]
+  API --> Knowledge["knowledge/ + memory/"]
+  API --> Context["context/"]
+  API --> Autonomy["autonomy/"]
+  API --> Tools["tools/"]
+  API --> Intel["intelligence/"]
+  API --> Obs["observability/"]
+  Runtime --> Tools
+  Runtime --> LLM["LLM clients<br/>OpenRouter / Groq / Ollama"]
+  Autonomy --> Tools
+  API --> PG[("PostgreSQL 17 + pgvector<br/>Prisma")]
+  API -.->|"REDIS_URL configured;<br/>client not in app yet"| Redis[("Redis 7")]
 ```
 
-### End-to-End Message Flow
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User Browser
-    participant Express as Express App
-    participant Router as Skill & Tool Routers
-    participant Agents as Context Engines (Memory/Web)
-    participant Coord as Coordinator Agent
-    participant LLM as Active LLM Provider
-    participant DB as Postgres Database
-
-    User->>Express: POST /api/chat/message (user prompt)
-    activate Express
-    Express->>DB: Save User Message
-    Express->>Router: Choose Skill and Tool (Heuristic matching)
-    activate Router
-    Router-->>Express: Selected Skill & Tool IDs
-    deactivate Router
-
-    Express->>Agents: Retrieve Contexts (Memory, Documents, Web search)
-    activate Agents
-    Agents->>DB: Fetch memories/documents
-    Agents->>DDG: HTTP Query DuckDuckGo (if web enabled)
-    Agents-->>Express: Consolidated Context Packages
-    deactivate Agents
-
-    Express->>Coord: Invoke with Combined Contexts
-    activate Coord
-    Coord->>LLM: Send Chat Request (System prompt + Context + User message)
-    activate LLM
-    LLM-->>Coord: LLM Text Response
-    deactivate LLM
-    Coord-->>Express: Return AI Text Output
-    deactivate Coord
-
-    Express->>DB: Save Assistant Message
-    Express-->>User: Return HTTP 200 (AI reply)
-    deactivate Express
-```
+Production layout matches [`docs/deployment/docker.md`](docs/deployment/docker.md). Diagram asset: [`docs/images/architecture.svg`](docs/images/architecture.svg).
 
 ---
 
-## 📂 Project Structure
+## Tech stack
 
-```
-ClawOS/
-├── backend/
-│   ├── prisma/
-│   │   ├── migrations/             # SQL schema migrations
-│   │   └── schema.prisma          # PostgreSQL models definitions
-│   ├── src/
-│   │   ├── agents/                # Agent system components
-│   │   │   ├── coordinator.agent.js    # Central system prompt compiler
-│   │   │   ├── memory.agent.js         # Auto-memory save decider
-│   │   │   ├── memory-search.agent.js  # Heuristic memory search provider
-│   │   │   ├── router.agent.js         # Skill router selector
-│   │   │   ├── tool-router.agent.js    # Tool selection logic
-│   │   │   ├── tools.agent.js          # Direct memory/document tool implementations
-│   │   │   └── websearch.agent.js      # DuckDuckGo search connection
-│   │   ├── config/
-│   │   │   └── ai.config.js       # Global model configurations
-│   │   ├── controllers/           # API request routers
-│   │   │   ├── ai.controller.js
-│   │   │   ├── auth.controller.js
-│   │   │   ├── chat.controller.js
-│   │   │   ├── document.controller.js
-│   │   │   ├── memory.controller.js
-│   │   │   ├── skill.controller.js
-│   │   │   └── workflow.controller.js
-│   │   ├── database/
-│   │   │   └── prisma.js          # Initialized Prisma Client singleton
-│   │   ├── memory/
-│   │   │   └── memory.service.js  # Memory service placeholders
-│   │   ├── middleware/            # JWT and Multer Express middlewares
-│   │   │   ├── auth.middleware.js
-│   │   │   └── upload.middleware.js
-│   │   ├── routes/                # API router index
-│   │   │   ├── ai.routes.js
-│   │   │   ├── auth.routes.js
-│   │   │   ├── chat.routes.js
-│   │   │   ├── document.routes.js
-│   │   │   ├── memory.routes.js
-│   │   │   ├── skill.routes.js
-│   │   │   └── workflow.routes.js
-│   │   ├── app.js                 # App routes and middleware definitions
-│   │   └── server.js              # Server entrypoint
-│   ├── uploads/                   # Temporary directory for document uploads
-│   ├── .env
-│   ├── .gitignore
-│   ├── package.json
-│   └── package-lock.json
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── api/                   # Client-side API abstraction layer
-│   │   │   ├── aiApi.js
-│   │   │   ├── chatApi.js
-│   │   │   ├── documentApi.js
-│   │   │   ├── memoryApi.js
-│   │   │   ├── skillApi.js
-│   │   │   └── workflowApi.js
-│   │   ├── assets/
-│   │   ├── components/            # UI components (Sidebar, Navbar, etc.)
-│   │   ├── context/
-│   │   │   └── AuthContext.jsx    # User session state provider
-│   │   ├── hooks/
-│   │   ├── layouts/               # Layout components
-│   │   │   ├── DashboardLayout.jsx
-│   │   │   └── MainLayout.jsx
-│   │   ├── pages/                 # Rendered views
-│   │   │   ├── ChatPage.jsx
-│   │   │   ├── DashboardPage.jsx
-│   │   │   ├── DocumentsPage.jsx
-│   │   │   ├── LandingPage.jsx
-│   │   │   ├── LoginPage.jsx
-│   │   │   ├── MemoryPage.jsx
-│   │   │   ├── SettingsPage.jsx
-│   │   │   ├── SignupPage.jsx
-│   │   │   ├── SkillsPage.jsx
-│   │   │   └── WorkflowsPage.jsx
-│   │   ├── routes/                # Client-side router layout
-│   │   │   ├── AppRoutes.jsx
-│   │   │   └── ProtectedRoute.jsx
-│   │   ├── services/
-│   │   │   └── api.js             # Axios base instance definition
-│   │   ├── utils/
-│   │   ├── App.jsx
-│   │   ├── index.css              # Base styles
-│   │   └── main.jsx
-│   ├── eslint.config.js
-│   ├── index.html
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── README.md
-│   └── vite.config.js
-├── docker-compose.yml             # External database and cache services configuration
-├── docker-compose.prod.yml        # Production full-stack Compose
-├── .env.example                   # Complete environment variable catalog
-├── .env.development.example       # Local development defaults
-├── .env.production.example        # Production-safe defaults
-└── .gitignore
+| Layer | In this repository |
+|-------|--------------------|
+| Frontend | React 19, Vite 8, Tailwind 4, React Router 7, Monaco, xterm.js, Framer Motion, Axios |
+| Backend | Node 20 (CI), Express 5, Zod, Helmet, cookie-parser, Multer, `ws`, `node-pty`, OpenAI SDK |
+| Data | PostgreSQL 17 (`pgvector/pgvector:pg17`), Prisma 6 |
+| AI | OpenRouter / Groq / Ollama via runtime LLM client + settings integrations |
+| Infra | Docker Compose; Nginx gateway in prod frontend image; Redis 7 service in Compose |
+| Auth | bcryptjs, JWT cookies |
+| Tests | Node test runner + c8 — `npm run test:unit` / `test:integration` / `test:e2e` in `backend/` |
+| CI | `.github/workflows/ci.yml` |
 
 ---
 
-## Environment Setup
+## 🖼️ Screenshots
 
-Copy a template into `.env` at the repository root, then fill in secrets.
+> Screenshots will be added after the first public production deployment.
 
-### Development
+Planned captures (see [`docs/images/README.md`](docs/images/README.md)):
 
-Windows:
+| Asset | UI |
+|-------|-----|
+| `docs/images/hero.png` | Product hero |
+| `docs/images/dashboard.png` | `/dashboard` |
+| `docs/images/chat.png` | `/chat` |
+| `docs/images/workflow.png` | `/workflows` |
+| `docs/images/terminal.png` | Projects PTY / xterm |
+| `docs/images/projects.png` | `/projects` Monaco workspace |
+| `docs/images/observability.png` | `/observability` |
+
+`docs/images/architecture.svg` is already included under [Architecture](#architecture).
+
+---
+
+## 🎥 Demo
+
+> A walkthrough GIF will be added in v1.2.0.
+
+Target file: [`docs/images/demo.gif`](docs/images/demo.gif) (chat → edit in Projects → run a workflow).
+
+---
+
+## Installation
+
+**Prerequisites:** Node.js 20+, npm, Docker.
 
 ```powershell
+# Windows
+git clone https://github.com/PallavSarkar2005/ClawOs.git
+cd ClawOs
 Copy-Item .env.development.example .env
 ```
 
-Linux/macOS:
-
 ```bash
+# Linux / macOS
+git clone https://github.com/PallavSarkar2005/ClawOs.git
+cd ClawOs
 cp .env.development.example .env
 ```
 
-Start Postgres + Redis, then run the apps:
+Env catalogs: [`.env.example`](.env.example), [`docs/deployment/environment.md`](docs/deployment/environment.md). Backend fail-fast secrets: `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY` (see `backend/src/config/env.js`).
+
+---
+
+## Local development
+
+```bash
+# 1) Postgres (host :5433) + Redis (:6379)
+docker compose up -d
+
+# 2) API
+cd backend
+cp .env.example .env
+npm install
+npm run ensure-env
+npx prisma generate
+npm run db:migrate
+npm run dev
+# → http://localhost:5000  (/health, /ready)
+
+# 3) SPA (new terminal)
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+# → http://localhost:5173  (VITE_API_URL=http://localhost:5000/api)
+```
+
+```bash
+cd backend
+npm run test:unit   # default npm test
+```
+
+---
+
+## Docker deployment
+
+**Data services only (dev):**
 
 ```bash
 docker compose up -d
-cd backend && cp .env.example .env && npm run ensure-env && npm run dev
-cd frontend && cp .env.example .env && npm run dev
 ```
 
-See [docs/deployment/environment.md](docs/deployment/environment.md) for the full variable reference.
-
-### Production
-
-Windows:
+**Full stack (prod Compose):** frontend Nginx + backend + Postgres + Redis.
 
 ```powershell
 Copy-Item .env.production.example .env
 ```
 
-Linux/macOS:
-
 ```bash
 cp .env.production.example .env
-```
-
-Edit secrets (`POSTGRES_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`, `APP_URL`, `CORS_ORIGINS`), then:
-
-```bash
+# set POSTGRES_PASSWORD, JWT_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY, APP_URL, CORS_ORIGINS
 docker compose -f docker-compose.prod.yml up --build
 ```
 
-Production Docker guide: [docs/deployment/docker.md](docs/deployment/docker.md).
+App gateway: `http://127.0.0.1:8080` (default `FRONTEND_PORT`). Details: [`docs/deployment/docker.md`](docs/deployment/docker.md).
+
+---
+
+## Folder structure
+
+```
+ClawOs/
+├── backend/
+│   ├── prisma/              # schema.prisma, migrations, init-pgvector.sql
+│   ├── plugins/             # Tool SDK example (example-echo.js)
+│   ├── src/
+│   │   ├── runtime/         # planner, coordinator, agents, llm.client
+│   │   ├── workflows/       # DAG engine + node handlers
+│   │   ├── knowledge/       # RAG / pgvector retrieval
+│   │   ├── memory/          # memories + document parsing
+│   │   ├── context/         # context sessions / ranking
+│   │   ├── tools/           # tool registry, MCP, categories
+│   │   ├── autonomy/        # autonomous engineer
+│   │   ├── intelligence/    # repo indexing
+│   │   ├── observability/   # traces / bridges
+│   │   ├── routes/          # Express routers mounted in app.js
+│   │   ├── services/        # auth, git, terminal, workspace, …
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── tests/               # integration + e2e
+│   └── Dockerfile
+├── frontend/
+│   ├── src/pages/           # Dashboard, Chat, Projects, Workflows, …
+│   ├── src/components/      # workspace, observability, autonomy, …
+│   ├── nginx.conf           # prod reverse proxy
+│   └── Dockerfile
+├── docs/
+│   ├── deployment/          # docker.md, environment.md
+│   ├── images/              # README assets (placeholders)
+│   └── project-analysis/    # deep dive (not duplicated here)
+├── docker-compose.yml
+├── docker-compose.prod.yml
+└── .github/workflows/ci.yml
+```
+
+---
+
+## Roadmap
+
+Derived from gaps already noted in [`docs/project-analysis/20-future-roadmap.md`](docs/project-analysis/20-future-roadmap.md) — not a marketing backlog.
+
+| | |
+|--|--|
+| **Done (v1.1.x)** | Runtime, workflows, knowledge/memory, context, tools/MCP, projects IDE, terminal, git, intelligence, autonomy, observability, auth, prod Compose, CI |
+| **Next** | Wire Redis client (or drop unused service), raise coverage on auth/sandbox, frontend smoke E2E, OpenAPI from Zod, real README screenshots/GIF |
+| **Later** | Stronger script isolation, object storage for uploads/artifacts, unify legacy `src/agents` with `runtime` + autonomy registries |
+| **v2 direction** | Stateless API scaling for PTY/jobs, clearer multi-tenant RBAC |
+
+---
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Please follow the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Security reports: [`SECURITY.md`](SECURITY.md).
+
+```bash
+# typical loop
+docker compose up -d
+cd backend && npm run dev
+cd frontend && npm run dev
+cd backend && npm run test:unit
+```
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Pallav Sarkar
