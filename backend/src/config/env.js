@@ -68,8 +68,12 @@ function loadEnv() {
     ENCRYPTION_KEY: process.env.ENCRYPTION_KEY,
     CORS_ORIGINS: corsOrigins,
     APP_URL: process.env.APP_URL || corsOrigins[0] || "http://localhost:5173",
-    COOKIE_SECURE: isProd || process.env.COOKIE_SECURE === "true",
-    COOKIE_SAME_SITE: isProd ? "strict" : "lax",
+    // Explicit COOKIE_SECURE=false allows HTTP local/prod-compose; default secure in production
+    COOKIE_SECURE:
+      process.env.COOKIE_SECURE != null
+        ? process.env.COOKIE_SECURE === "true"
+        : isProd,
+    COOKIE_SAME_SITE: process.env.COOKIE_SAME_SITE || (isProd ? "strict" : "lax"),
     ACCESS_TOKEN_TTL: process.env.ACCESS_TOKEN_TTL || "15m",
     REFRESH_TOKEN_TTL_DAYS: Number(process.env.REFRESH_TOKEN_TTL_DAYS) || 7,
     WORKSPACE_ROOT: process.env.WORKSPACE_ROOT || null,

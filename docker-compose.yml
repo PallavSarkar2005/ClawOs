@@ -1,14 +1,25 @@
+# OpenClaw / ClawOS — local development data services
+# Usage: docker compose up -d
+#
+# Credentials are fixed for local DX (no .env required).
+# Matching DATABASE_URL for backend/.env:
+#   postgresql://postgres:postgres@localhost:5433/clawos?schema=public
+# Matching REDIS_URL:
+#   redis://127.0.0.1:6379
+#
+# Full env templates: .env.development.example / docs/deployment/environment.md
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
     container_name: clawos-postgres
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: clawos
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-clawos}
     ports:
-      - "5433:5432"
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/prisma/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
@@ -18,7 +29,7 @@ services:
     container_name: clawos-redis
     restart: always
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6379}:6379"
 
 volumes:
   postgres_data:

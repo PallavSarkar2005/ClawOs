@@ -1,0 +1,152 @@
+# OpenClaw / ClawOS — production Docker Compose
+# Usage:
+#   cp .env.production.example .env
+#   # edit secrets in .env (or use .env.prod.example — kept in sync)
+#   docker compose -f docker-compose.prod.yml up --build
+#
+# Env reference: docs/deployment/environment.md
+
+name: clawos-prod
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: clawos-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-openclaw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-openclaw}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./backend/prisma/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
+    networks:
+      - openclaw_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    # Not published to host — internal network only
+
+  redis:
+    image: redis:7-alpine
+    container_name: clawos-prod-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - redis_prod_data:/data
+    networks:
+      - openclaw_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: clawos-backend:prod
+    container_name: clawos-prod-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-openclaw}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-openclaw}?schema=public
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is required}
+      APP_URL: ${APP_URL:-https://your-domain.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://your-domain.com}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-strict}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      WORKSPACE_ROOT: ${WORKSPACE_ROOT:-/app/workspaces}
+      SKIP_DB_MIGRATE: ${SKIP_DB_MIGRATE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      OPENCLAW_MOCK_LLM: ${OPENCLAW_MOCK_LLM:-false}
+      OPENCLAW_MCP_SERVERS: ${OPENCLAW_MCP_SERVERS:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-900000}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      RATE_LIMIT_DISABLED: ${RATE_LIMIT_DISABLED:-false}
+      RATE_LIMIT_CHAT_MAX: ${RATE_LIMIT_CHAT_MAX:-30}
+      RATE_LIMIT_AI_MAX: ${RATE_LIMIT_AI_MAX:-20}
+      RATE_LIMIT_MEMORY_MAX: ${RATE_LIMIT_MEMORY_MAX:-60}
+      RATE_LIMIT_UPLOAD_MAX: ${RATE_LIMIT_UPLOAD_MAX:-20}
+      RATE_LIMIT_TERMINAL_MAX: ${RATE_LIMIT_TERMINAL_MAX:-30}
+      RATE_LIMIT_GIT_MAX: ${RATE_LIMIT_GIT_MAX:-40}
+      RATE_LIMIT_WORKSPACE_MAX: ${RATE_LIMIT_WORKSPACE_MAX:-120}
+      RATE_LIMIT_DOCUMENT_MAX: ${RATE_LIMIT_DOCUMENT_MAX:-40}
+      TERMINAL_MAX_SESSIONS: ${TERMINAL_MAX_SESSIONS:-5}
+      TERMINAL_IDLE_MS: ${TERMINAL_IDLE_MS:-1800000}
+      TERMINAL_CMD_TIMEOUT_MS: ${TERMINAL_CMD_TIMEOUT_MS:-300000}
+      TERMINAL_MEMORY_MB: ${TERMINAL_MEMORY_MB:-512}
+      RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-600000}
+      SHELL: ${SHELL:-/bin/bash}
+      OBS_DEBUG: ${OBS_DEBUG:-}
+    volumes:
+      - backend_workspaces:/app/workspaces
+      - backend_uploads:/app/uploads
+    networks:
+      - openclaw_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    # Internal only — traffic enters via frontend nginx gateway
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    image: clawos-frontend:prod
+    container_name: clawos-prod-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    networks:
+      - openclaw_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+networks:
+  openclaw_net:
+    driver: bridge
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:
+  backend_workspaces:
+  backend_uploads:

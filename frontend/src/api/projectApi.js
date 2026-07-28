@@ -124,11 +124,18 @@ export const gitPull = (projectId, data = {}) =>
   api.post(`/projects/${projectId}/git/pull`, data).then((r) => r.data);
 
 export function getTerminalWsUrl(projectId, sessionId, cols = 80, rows = 24) {
-  const base = (api.defaults.baseURL || "http://localhost:5000/api").replace(
-    /\/api\/?$/,
-    "",
-  );
-  const wsBase = base.replace(/^http/, "ws");
+  const apiBase = api.defaults.baseURL || "http://localhost:5000/api";
+  let httpBase = apiBase.replace(/\/api\/?$/, "");
+
+  // Relative API base (e.g. "/api") — derive host from the current page (nginx gateway)
+  if (!httpBase || httpBase.startsWith("/")) {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const pathPrefix = httpBase && httpBase !== "/" ? httpBase : "";
+    httpBase = `${proto}//${window.location.host}${pathPrefix}`;
+  } else {
+    httpBase = httpBase.replace(/^http/, "ws");
+  }
+
   const params = new URLSearchParams({
     projectId,
     cols: String(cols),
@@ -136,5 +143,5 @@ export function getTerminalWsUrl(projectId, sessionId, cols = 80, rows = 24) {
   });
   if (sessionId) params.set("sessionId", sessionId);
   // Auth via HttpOnly cookies on the WS upgrade — never put tokens in the query string
-  return `${wsBase}/ws/terminal?${params.toString()}`;
+  return `${httpBase}/ws/terminal?${params.toString()}`;
 }

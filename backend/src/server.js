@@ -12,7 +12,10 @@ const { initToolPlatform } = require("./tools");
 const { initWorkflowEngine } = require("./workflows");
 const { initObservability } = require("./observability");
 
+const prisma = require("./database/prisma");
+
 const { PORT } = getEnv();
+const HOST = process.env.HOST || "0.0.0.0";
 
 const server = http.createServer(app);
 attachTerminalWs(server);
@@ -28,7 +31,11 @@ initToolPlatform({ hotReload: true, loadMcp: true }).catch((e) => {
 
 initWorkflowEngine().catch((e) => console.warn("[workflows] init:", e.message));
 
-function shutdown(signal) {
+let shuttingDown = false;
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`[shutdown] ${signal} — cleaning up`);
   try {
     for (const [id] of terminalService.sessions) {
@@ -37,12 +44,30 @@ function shutdown(signal) {
   } catch {
     /* ignore */
   }
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(1), 5000).unref?.();
+
+  const forceTimer = setTimeout(() => {
+    console.error("[shutdown] forced exit after timeout");
+    process.exit(1);
+  }, 10000);
+  forceTimer.unref?.();
+
+  server.close(async () => {
+    try {
+      await prisma.$disconnect();
+    } catch {
+      /* ignore */
+    }
+    clearTimeout(forceTimer);
+    process.exit(0);
+  });
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
@@ -55,7 +80,7 @@ server.on("error", (err) => {
   process.exit(1);
 });
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Terminal WS at ws://localhost:${PORT}/ws/terminal`);
+server.listen(PORT, HOST, () => {
+  console.log(`Server running on http://${HOST}:${PORT}`);
+  console.log(`Terminal WS at ws://${HOST}:${PORT}/ws/terminal`);
 });

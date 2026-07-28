@@ -5,8 +5,20 @@ backend/node_modules/
 
 # Environment Variables
 .env
+.env.prod
+.env.local
+.env.development
+.env.production
 frontend/.env
 backend/.env
+
+# Keep templates
+!.env.example
+!.env.development.example
+!.env.production.example
+!.env.prod.example
+!backend/.env.example
+!frontend/.env.example
 
 # Build Files
 dist/

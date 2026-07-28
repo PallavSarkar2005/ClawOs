@@ -22,10 +22,27 @@ const dataRoutes = require("./routes/data.routes");
 const runtimeRoutes = require("./routes/runtime.routes");
 const toolsRoutes = require("./routes/tools.routes");
 
+const prisma = require("./database/prisma");
+
 const env = getEnv();
 const app = express();
 
 app.set("trust proxy", 1);
+
+/** Liveness — process is up (no dependency checks). */
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+/** Readiness — database is reachable. */
+app.get("/ready", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({ status: "ready" });
+  } catch {
+    return res.status(503).json({ status: "not_ready" });
+  }
+});
 
 app.use(
   helmet({

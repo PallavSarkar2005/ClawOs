@@ -231,4 +231,60 @@ ClawOS/
 │   ├── README.md
 │   └── vite.config.js
 ├── docker-compose.yml             # External database and cache services configuration
+├── docker-compose.prod.yml        # Production full-stack Compose
+├── .env.example                   # Complete environment variable catalog
+├── .env.development.example       # Local development defaults
+├── .env.production.example        # Production-safe defaults
 └── .gitignore
+
+---
+
+## Environment Setup
+
+Copy a template into `.env` at the repository root, then fill in secrets.
+
+### Development
+
+Windows:
+
+```powershell
+Copy-Item .env.development.example .env
+```
+
+Linux/macOS:
+
+```bash
+cp .env.development.example .env
+```
+
+Start Postgres + Redis, then run the apps:
+
+```bash
+docker compose up -d
+cd backend && cp .env.example .env && npm run ensure-env && npm run dev
+cd frontend && cp .env.example .env && npm run dev
+```
+
+See [docs/deployment/environment.md](docs/deployment/environment.md) for the full variable reference.
+
+### Production
+
+Windows:
+
+```powershell
+Copy-Item .env.production.example .env
+```
+
+Linux/macOS:
+
+```bash
+cp .env.production.example .env
+```
+
+Edit secrets (`POSTGRES_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`, `APP_URL`, `CORS_ORIGINS`), then:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build
+```
+
+Production Docker guide: [docs/deployment/docker.md](docs/deployment/docker.md).
