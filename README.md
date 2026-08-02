@@ -13,13 +13,13 @@
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black" alt="React" /></a>
   <a href="https://www.prisma.io/"><img src="https://img.shields.io/badge/Prisma-6-2D3748.svg?logo=prisma&logoColor=white" alt="Prisma" /></a>
   <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1.svg?logo=postgresql&logoColor=white" alt="PostgreSQL" /></a>
-  <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-7%20(Compose)-DC382D.svg?logo=redis&logoColor=white" alt="Redis" /></a>
+  <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-7-DC382D.svg?logo=redis&logoColor=white" alt="Redis" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" /></a>
   <a href="https://github.com/PallavSarkar2005/ClawOs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/PallavSarkar2005/ClawOs/ci.yml?branch=main&label=CI" alt="CI" /></a>
   <a href="backend/package.json"><img src="https://img.shields.io/badge/tests-unit%20%7C%20integration%20%7C%20e2e-brightgreen.svg" alt="Tests" /></a>
 </p>
 
-**OpenClaw** (repo folder: `ClawOs`) is a full-stack agent platform: a Node/Express backend under `backend/src/` runs chat through `runtime/` (planner + coordinator), tools, workflows, knowledge/memory, autonomy, and observability; a React 19 + Vite SPA under `frontend/` provides dashboard, chat, projects (Monaco + xterm), workflows, memory, autonomy, and settings. Persistence is PostgreSQL 17 with **pgvector** via Prisma. Production traffic enters through the Nginx frontend container, which proxies `/api` and `/ws` to the backend.
+**OpenClaw** (repo folder: `ClawOs`) is a full-stack agent platform: a Node/Express backend under `backend/src/` runs chat through `runtime/` (planner + coordinator), tools, workflows, knowledge/memory, autonomy, and observability; a React 19 + Vite SPA under `frontend/` provides dashboard, chat, projects (Monaco + xterm), workflows, memory, autonomy, and settings. Persistence is PostgreSQL 17 with **pgvector** via Prisma, plus **Redis 7** for caching, sessions, queues, and related infra. Production traffic enters through the Nginx frontend container, which proxies `/api` and `/ws` to the backend.
 
 ---
 
@@ -45,7 +45,7 @@ Grounded in routes mounted in `backend/src/app.js` and pages under `frontend/src
 | **Auth** | JWT access + refresh cookies (`/api/auth`) — register, login, reset, verify email. |
 | **Docker** | `docker-compose.yml` (Postgres + Redis for local data); `docker-compose.prod.yml` (frontend Nginx + backend + Postgres + Redis). |
 
-**Honest note:** Redis is started by Compose and `REDIS_URL` appears in env templates/tests; there is no Redis client wired into `backend/src` application code yet. Browser-related tools exist under `tools/categories/browser.tools.js` without Playwright/Puppeteer — treat automation depth as limited.
+**Honest note:** Browser-related tools exist under `tools/categories/browser.tools.js` without Playwright/Puppeteer — treat automation depth as limited.
 
 ---
 
@@ -68,7 +68,7 @@ flowchart TB
   Runtime --> LLM["LLM clients<br/>OpenRouter / Groq / Ollama"]
   Autonomy --> Tools
   API --> PG[("PostgreSQL 17 + pgvector<br/>Prisma")]
-  API -.->|"REDIS_URL configured;<br/>client not in app yet"| Redis[("Redis 7")]
+  API --> Redis[("Redis 7<br/>cache · sessions · queues")]
 ```
 
 Production layout matches [`docs/deployment/docker.md`](docs/deployment/docker.md). Diagram asset: [`docs/images/architecture.svg`](docs/images/architecture.svg).
@@ -81,9 +81,9 @@ Production layout matches [`docs/deployment/docker.md`](docs/deployment/docker.m
 |-------|--------------------|
 | Frontend | React 19, Vite 8, Tailwind 4, React Router 7, Monaco, xterm.js, Framer Motion, Axios |
 | Backend | Node 20 (CI), Express 5, Zod, Helmet, cookie-parser, Multer, `ws`, `node-pty`, OpenAI SDK |
-| Data | PostgreSQL 17 (`pgvector/pgvector:pg17`), Prisma 6 |
+| Data | PostgreSQL 17 (`pgvector/pgvector:pg17`), Prisma 6; Redis 7 |
 | AI | OpenRouter / Groq / Ollama via runtime LLM client + settings integrations |
-| Infra | Docker Compose; Nginx gateway in prod frontend image; Redis 7 service in Compose |
+| Infra | Docker Compose; Nginx gateway in prod frontend image; Redis alongside Postgres |
 | Auth | bcryptjs, JWT cookies |
 | Tests | Node test runner + c8 — `npm run test:unit` / `test:integration` / `test:e2e` in `backend/` |
 | CI | `.github/workflows/ci.yml` |
@@ -241,7 +241,7 @@ Derived from gaps already noted in [`docs/project-analysis/20-future-roadmap.md`
 | | |
 |--|--|
 | **Done (v1.1.x)** | Runtime, workflows, knowledge/memory, context, tools/MCP, projects IDE, terminal, git, intelligence, autonomy, observability, auth, prod Compose, CI |
-| **Next** | Wire Redis client (or drop unused service), raise coverage on auth/sandbox, frontend smoke E2E, OpenAPI from Zod, real README screenshots/GIF |
+| **Next** | Raise coverage on auth/sandbox, frontend smoke E2E, OpenAPI from Zod, real README screenshots/GIF |
 | **Later** | Stronger script isolation, object storage for uploads/artifacts, unify legacy `src/agents` with `runtime` + autonomy registries |
 | **v2 direction** | Stateless API scaling for PTY/jobs, clearer multi-tenant RBAC |
 

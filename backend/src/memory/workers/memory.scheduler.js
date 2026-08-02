@@ -13,7 +13,6 @@ async function reindexModifiedDocuments() {
     where: {
       deletedAt: null,
       status: { in: [DOC_STATUS.INDEXED, DOC_STATUS.FAILED] },
-      path: { not: null },
     },
     take: 40,
     orderBy: { updatedAt: "asc" },
